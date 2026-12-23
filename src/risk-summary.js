@@ -28,7 +28,11 @@
 
   function frostCondition(frost = {}) {
     const row = { model: "frost", status: frost.status || "unavailable", title: "Sasalumu nevar novērtēt", detail: "Šai stundai nav derīga sasaluma novērtējuma." };
-    if (frost.status === "clear") {
+    if (frost.thaw_restriction && frost.status === "restriction") {
+      row.title = "Atkusnis";
+      row.detail = "Modelis rāda aktīvu sniega kušanu. Atkušņa dēļ izkliede ir ierobežota.";
+      row.reason = "Modelis rāda atkusni ar aktīvu sniega kušanu.";
+    } else if (frost.status === "clear") {
       row.title = "Sasalums nav konstatēts";
       row.detail = "Augsnes modelis nerāda sasalumu.";
     } else if (frost.status === "restriction") {
@@ -67,6 +71,9 @@
     }[result.status] || { title: "Risku nevar novērtēt", explanation: "", advice: "Pārbaudiet lauka apstākļus." };
     if (["restriction", "warning"].includes(result.status)) {
       decision.explanation = conditions.filter(row => row.status === result.status).map(row => row.reason).filter(Boolean).join(" ");
+      if (result.models?.frost?.thaw_restriction && result.status === "restriction") {
+        decision.advice = "Izkliedi neveiciet. Pārbaudiet faktiskos apstākļus laukā.";
+      }
     } else if (result.status === "insufficient") {
       const missing = conditions.filter(row => ["unavailable", "unassessed"].includes(row.status));
       decision.explanation = missing.length === 2 ? "Trūkst derīgu sniega un sasaluma datu."

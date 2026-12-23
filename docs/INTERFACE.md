@@ -49,3 +49,9 @@ Ievada prasības pārbaudītas pret [MK noteikumiem Nr. 834](https://likumi.lv/t
 - `node scripts/test_risk_parity.js` pārbauda saglabātā operatīvā arhīva visas 64 579 šūnas.
 - `python -m unittest discover -s scripts -p test_operational.py` pārbauda arī servera vērtējumu un metodes versiju.
 - `python scripts/test_interface.py` izmanto Playwright un instalēto Edge. Pirms tam projekta mapē palaiž `python -m http.server 8001 --bind 127.0.0.1`. Pārbaudes aptver 1440 × 1000, 1280 × 720, 390 × 844 un 360 × 740 skatus, ievadu, visas pamācības pogas, slāņus, avotus un šūnas atvēršanu/aizvēršanu.
+
+## Modelēts atkusnis — riska metode V3
+
+Modeļa kategorija **5 — Atkusnis ar aktīvu sniega kušanu** dod sarkanu **izkliedes ierobežojumu**, arī ja neatkarīgais augsnes sasaluma stāvoklis ir nesasalusi augsne. Šūnas riska panelī redzama rinda **Atkusnis** un ierobežojuma cēlonis. Kategorija 4 (daļēji atkususi augsne) saglabā brīdinājumu. Modeļa fiziskie aprēķini un parametri nemainās.
+
+Šī sasaiste ir kopīga kartes krāsai, šūnas skaidrojumam un jaunajiem operatīvajiem stāvokļiem (`risk_method_version: 3`). Novecojis vai nākotnes stundai nepieejams atkusnis nedod derīgu ierobežojumu. Iepriekš publicētie V1/V2 operatīvie arhīvi saglabā sākotnējo vērtējumu; modeļa vēstures pārrēķinus riska laika joslā vērtē ar pašreizējiem noteikumiem.

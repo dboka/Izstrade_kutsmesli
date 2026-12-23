@@ -22,6 +22,7 @@ DATA = ROOT / "data"
 OPERATIONAL = DATA / "operational"
 RIGA = ZoneInfo("Europe/Riga")
 HOURS = (0, 6, 12, 18)
+RISK_METHOD_VERSION = 3
 SOURCES = {
     "snow": ("update_snow.py", DATA / "snow/forecast.json"),
     "precipitation": ("update_precipitation.py", DATA / "precipitation/forecast.json"),
@@ -187,7 +188,9 @@ def risk_bins(products: dict, captured: datetime) -> tuple[bytes, str | None, di
     thermal = products.get("thermal")
     if thermal:
         age = (captured - parse(thermal["data_time_utc"])).total_seconds() / 3600
-        states = base64.b64decode(thermal["classes"])[len(geometry["cells"]):] if 0 <= age < thermal["stale_after_hours"] else None
+        classes = base64.b64decode(thermal["classes"]) if 0 <= age < thermal["stale_after_hours"] else None
+        categories = classes[:len(geometry["cells"])] if classes else None
+        states = classes[len(geometry["cells"]):] if classes else None
     threshold = round(config["warning_threshold_cm"] * 10)
     bins = bytearray(len(geometry["cells"]))
     counts = {"restriction": 0, "warning": 0, "clear": 0, "insufficient": 0}
@@ -206,7 +209,8 @@ def risk_bins(products: dict, captured: datetime) -> tuple[bytes, str | None, di
                 snow_bin = 2
         if thermal:
             state = states[offset] if states else 6
-            frost_bin = 1 if state == 3 else 2 if state in (2, 4) else 0
+            category = categories[offset] if categories else 6
+            frost_bin = 1 if state == 3 or category == 5 else 2 if state in (2, 4) else 0
         else:
             observation_index = frost_index.get(cell[0])
             temperature = frost["values_milli"][observation_index] if frost_valid and observation_index is not None else None
@@ -267,8 +271,8 @@ def capture(slot: datetime, now: datetime, products: dict, freshness: dict, outc
         "date": slot.date().isoformat(), "slot_local": slot.isoformat(timespec="minutes"),
         "captured_at_utc": iso(now), "forecast_hour_utc": hour,
         "grid_layout_hash": products["snow"]["point_layout_hash"], "cell_count": len(bins),
-        "risk_counts": counts, "risk_method_version": 2,
-        "risk_method": "KiriRisk snow and empirical thermal state; moisture excluded" if products.get("thermal")
+        "risk_counts": counts, "risk_method_version": RISK_METHOD_VERSION,
+        "risk_method": "KiriRisk snow and empirical thermal state; active snowmelt restricts spreading; moisture excluded" if products.get("thermal")
                        else "KiriRisk snow and IDW frost; moisture excluded",
         "processing": {"frost_generated_at_utc": products["frost"].get("generated_at_utc"),
                        "frost_method": products["frost"].get("method"),

@@ -21,6 +21,16 @@ assert.equal(view.title, "Izkliede ir ierobežota");
 assert.match(view.explanation, /sasalušu augsni/);
 assert.equal(view.conditions[0].title, "Sniegs nav prognozēts");
 
+result = risk.withThermal(risk.evaluatePoint(zero(), forecast, config, 0, 1, now),
+  { independent: 1, category: 5, data_time_utc: now.toISOString() }, labels, now);
+view = summary.describe(result);
+assert.equal(view.title, "Izkliede ir ierobežota");
+assert.equal(view.conditions[1].title, "Atkusnis");
+assert.equal(view.conditions[1].status, "restriction");
+assert.match(view.explanation, /atkusni.*sniega kušanu/);
+assert.match(view.conditions[1].detail, /Atkušņa dēļ/);
+assert.match(view.advice, /Izkliedi neveiciet/);
+
 let values = zero(); values[0] = 26;
 view = summary.describe(withState(values, 6));
 assert.equal(view.status, "restriction");

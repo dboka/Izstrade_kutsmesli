@@ -108,8 +108,16 @@ class OperationalTest(unittest.TestCase):
             "geometry": {"cells": [[i, 0] for i in range(6)]},
         }
         bins, _, counts = op.risk_bins(products, now)
-        self.assertEqual(list(bins), [3, 2, 1, 2, 4, 4])
-        self.assertEqual(counts, {"clear": 1, "warning": 2, "restriction": 1, "insufficient": 2})
+        self.assertEqual(list(bins), [3, 2, 1, 2, 1, 4])
+        self.assertEqual(counts, {"clear": 1, "warning": 2, "restriction": 2, "insufficient": 1})
+        # Snowmelt is an overlay: unfrozen soil underneath must still be red.
+        products["thermal"]["classes"] = base64.b64encode(bytes([5] * 6 + [1] * 6)).decode()
+        bins, _, counts = op.risk_bins(products, now)
+        self.assertEqual(list(bins), [1] * 6)
+        self.assertEqual(counts["restriction"], 6)
+        products["snow"]["points"][0][2] = [-1]
+        bins, _, _ = op.risk_bins(products, now)
+        self.assertEqual(list(bins), [1] * 6, "Known thaw restriction wins over missing snow")
         products["thermal"]["data_time_utc"] = "2026-12-15T00:00:00Z"
         bins, _, _ = op.risk_bins(products, now)
         self.assertEqual(list(bins), [4] * 6)
@@ -147,7 +155,7 @@ class OperationalTest(unittest.TestCase):
                  patch.object(op, "risk_bins", return_value=(b"\x04", "2026-12-16T04:00:00Z", {"insufficient": 1})):
                 first, created = op.capture(slot, now, products, {}, {})
                 self.assertTrue(created)
-                self.assertEqual(first["risk_method_version"], 2)
+                self.assertEqual(first["risk_method_version"], 3)
                 self.assertIn("moisture excluded", first["risk_method"])
                 second, created = op.capture(slot, now, products, {}, {})
                 self.assertFalse(created)

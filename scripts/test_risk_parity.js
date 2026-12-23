@@ -37,7 +37,7 @@ for (let offset = 0; offset < bins.length; offset++) {
   const base = risk.evaluatePoint(point[2], forecast, config, hourIndex, cell[0], now);
   if ((manifest.risk_method_version || 1) < 2) base.models.moisture.included = true;
   const expected = thermal
-    ? risk.withThermal(base, thermalRules.cell(thermal, cell[0], now), thermalRules.labels, now).bin
+    ? risk.withThermal(base, thermalRules.cell(thermal, cell[0], now), thermalRules.labels, now, manifest.risk_method_version || 1).bin
     : risk.withFrost(base, observation, now).bin;
   if (bins[offset] !== expected) {
     throw new Error(`Risk mismatch for cell ${cell[0]}: ${bins[offset]} versus ${expected}`);

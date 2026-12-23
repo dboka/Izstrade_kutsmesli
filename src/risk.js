@@ -8,6 +8,13 @@
     insufficient: "Nepietiek datu",
   };
   const bins = { restriction: 1, warning: 2, clear: 3, insufficient: 4 };
+  const methodVersion = 3;
+
+  function thermalStatus(category, independent, version = methodVersion) {
+    if (version >= 3 && category === 5) return "restriction";
+    return independent === 3 ? "restriction" : independent === 2 || independent === 4 ? "warning"
+      : independent === 1 ? "clear" : "unavailable";
+  }
 
   function combinedStatus(snow, frost, moisture = "excluded") {
     return snow === "restriction" || frost === "restriction" || moisture === "restriction" ? "restriction"
@@ -116,22 +123,23 @@
     return combine(base.cell_id, base.forecast_hour_utc, models, reasons);
   }
 
-  function withThermal(base, observation, labels, now = new Date()) {
+  function withThermal(base, observation, labels, now = new Date(), version = methodVersion) {
     const models = { ...base.models };
     const reasons = [...base.reasons];
     const isFuture = base.forecast_hour_utc && Date.parse(base.forecast_hour_utc) >
       Math.floor(now.getTime() / hourMs) * hourMs;
     const state = isFuture ? 6 : observation.independent;
-    const frost = { status: state === 3 ? "restriction" : state === 2 || state === 4 ? "warning"
-      : state === 1 ? "clear" : "unavailable",
+    const thawRestriction = !isFuture && version >= 3 && observation.category === 5;
+    const frost = { status: thermalStatus(isFuture ? 6 : observation.category, state, version),
       label: isFuture ? "Nākotnes stundai prognozes nav" : labels[observation.category],
       category: observation.category, independent: state,
+      thaw_restriction: thawRestriction,
       carried_forward: !isFuture && !!observation.carried_forward,
       data_state: observation.data_state, age_hours: observation.age_hours,
       value: null, data_time_utc: isFuture ? null : observation.data_time_utc };
     if (frost.status === "restriction" || frost.status === "warning") {
-      reasons.unshift({ model: "frost", title: "Augsnes termiskais stāvoklis",
-        detail: `${labels[state]}. Meteoroloģiska aplēse. Pārbaudi faktisko augsnes stāvokli laukā.` });
+      reasons.unshift({ model: "frost", title: thawRestriction ? "Modelēts atkusnis" : "Augsnes termiskais stāvoklis",
+        detail: `${labels[thawRestriction ? 5 : state]}. ${thawRestriction ? "Atkušņa dēļ izkliede ir ierobežota. " : ""}Meteoroloģiska aplēse. Pārbaudi faktisko augsnes stāvokli laukā.` });
     }
     models.frost = frost;
     return combine(base.cell_id, base.forecast_hour_utc, models, reasons);
@@ -145,7 +153,7 @@
     return 4;
   }
 
-  const api = { evaluatePoint, withFrost, withThermal, frostColorBin, combine, combinedStatus, labels, bins };
+  const api = { evaluatePoint, withFrost, withThermal, thermalStatus, methodVersion, frostColorBin, combine, combinedStatus, labels, bins };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.KiriRisk = api;
 })();

@@ -15,10 +15,15 @@ assert.equal(thermal([30, 0], 6).status, "restriction", "Known restriction wins 
 assert.equal(thermal([0, 0], 3).status, "restriction");
 assert.equal(thermal([0, 0], 2).status, "warning");
 assert.equal(thermal([0, 0], 4).status, "warning");
-assert.equal(thermal([0, 0], 5).status, "insufficient");
+assert.equal(thermal([0, 0], 5).status, "restriction");
+for (const state of [1, 2, 3, 4, 6]) {
+  assert.equal(risk.withThermal(base([0, 0]), { independent: state, category: 5 }, labels, now).status, "restriction", "Active snowmelt restricts spreading independently of the underlying frost state");
+}
+assert.equal(risk.withThermal(base([0, 0]), { independent: 1, category: 5 }, labels, now, 2).status, "clear", "Saved v2 archive decisions remain unchanged");
 assert.equal(thermal([0, 5], 1).status, "warning", "A future thin snow cover still triggers a warning");
 const future = risk.evaluatePoint([0, 0], forecast, config, 1, 1, now);
 assert.equal(risk.withThermal(future, { independent: 1, category: 1 }, labels, now).status, "insufficient");
+assert.equal(risk.withThermal(future, { independent: 1, category: 5 }, labels, now).status, "insufficient", "Current thaw is not a forecast for a future hour");
 const stale = risk.evaluatePoint([0, 0], { ...forecast, source_updated_at_utc: "2026-12-20T05:00:00Z" }, config, 0, 1, now);
 assert.equal(stale.models.snow.status, "unavailable");
 const legacy = base([0, 0]);

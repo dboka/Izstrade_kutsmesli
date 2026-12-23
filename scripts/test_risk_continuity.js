@@ -60,4 +60,12 @@ assert(results.every(result => result.status === "restriction"), "A known snow r
 assert(!frost.fresh({ ...original, data_time_utc: "2026-12-23T11:00:00Z" }, baseTime));
 assert(!frost.fresh({ ...original, generated_at_utc: "2026-12-23T17:00:00Z" }, baseTime + 9 * hourMs), "Regenerating a file does not renew old observations");
 assert(frost.fresh({ ...original, thermal_snapshot: true, reference_time_utc: original.data_time_utc }, Date.parse("2099-01-01")));
+const snowmelt = { ...original, categories: Uint8Array.from([5, 5]), independent: Uint8Array.from([1, 4]) };
+results = verify(snowmelt, baseTime + hourMs);
+assert(results.every(result => result.status === "restriction"), "The map and cell must both restrict active snowmelt over unfrozen or partially thawed soil");
+assert(results.every(result => summary.describe(result).conditions[1].title === "Atkusnis"));
+results = verify(snowmelt, baseTime + hourMs, 1);
+assert(results.every(result => result.models.frost.status === "unavailable"), "Do not project observed snowmelt into the future");
+results = verify(snowmelt, baseTime + 9 * hourMs);
+assert(results.every(result => result.status === "insufficient"), "Expired snowmelt must not remain a restriction");
 console.log("Hourly handover verified: no 00–20 minute gap, true source time, recovery, failed refresh, expiry, future-hour isolation and map/detail parity");

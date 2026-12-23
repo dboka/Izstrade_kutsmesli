@@ -566,7 +566,8 @@ function withFrostModel(snowResult, cellId, now) {
       moisture: { ...snowResult.models.moisture, included: true } } };
   }
   if (!thermalLatest) return KiriRisk.withFrost(snowResult, frostObservation(cellId), now);
-  return KiriRisk.withThermal(snowResult, KiriFrost.cell(thermalLatest, cellId, now), KiriFrost.labels, now);
+  const version = selectedArchive?.operational ? selectedArchive.riskMethodVersion || 1 : KiriRisk.methodVersion;
+  return KiriRisk.withThermal(snowResult, KiriFrost.cell(thermalLatest, cellId, now), KiriFrost.labels, now, version);
 }
 
 function renderThermalCell() {
@@ -1228,6 +1229,7 @@ function layerOptions(mode, cells, forecast, config) {
     const thermalFresh = KiriFrost.fresh(thermalLatest, now);
     const future = Date.parse(forecast.hours[snowHourIndex]) > Math.floor(now.getTime() / 3600000) * 3600000;
     const moistureStatus = selectedArchive?.operational && selectedArchive.riskMethodVersion < 2 ? "unassessed" : "excluded";
+    const version = selectedArchive?.operational ? selectedArchive.riskMethodVersion || 1 : KiriRisk.methodVersion;
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       let frostStatus = "unavailable";
@@ -1239,7 +1241,7 @@ function layerOptions(mode, cells, forecast, config) {
       if (thermalFresh && !future) {
         const index = thermalLatest.index.get(cell[0]);
         const state = index === undefined ? 6 : thermalLatest.independent[index];
-        frostStatus = state === 3 ? "restriction" : state === 2 || state === 4 ? "warning" : state === 1 ? "clear" : "unavailable";
+        frostStatus = KiriRisk.thermalStatus(index === undefined ? 6 : thermalLatest.categories[index], state, version);
       }
       bins[i] = KiriRisk.bins[KiriRisk.combinedStatus(snowStatuses[cell[1]], frostStatus, moistureStatus)];
     }
