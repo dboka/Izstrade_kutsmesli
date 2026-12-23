@@ -1,0 +1,19 @@
+_site/
+__pycache__/
+.env*
+analysis/
+data/source/
+data/frost/source/
+data/snow/history/
+*.sqlite
+*.RDATA
+*.csv
+*.parquet
+*.db
+*.grib2
+*.grib
+HTDRY*
+TPT15*
+
+# Workstation-only runtime files
+/data/local/
