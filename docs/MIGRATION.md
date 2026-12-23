@@ -16,3 +16,7 @@ Iepriekšējā TESTING_MANURE_SPREADING lapa saglabāta kā datēts arhīvs ar i
 GitHub Secrets: `HSAF_USER`, `HSAF_PASSWORD`, `CDSE_USER`, `CDSE_PASSWORD`. GitHub Pages avots: **GitHub Actions**. Publicēšanas žurnāls ir Actions darbplūsmas palaišanās; darbstacijas žurnāls ir ignorētajā `data/local/publication/hourly.log`.
 
 Ja avots īslaicīgi kavējas, karte saglabā pēdējo derīgo sasaluma rezultātu tā 9 stundu derīguma robežās un rāda novērojuma laiku. Trūkstoši vai novecojuši dati netiek pasniegti kā riska neesamība. Mitruma modelis ir bloķēts izstrādes fāzē; datu slāņi saglabāti.
+
+## Pages apjoms
+
+Pages artefakts tiek ierobežots līdz 850 MB. Vecāki nemaināmi operatīvā arhīva objekti, prognožu versijas un sasaluma metriku faili vajadzības gadījumā tiek ielādēti no šīs pašas publiskās GitHub repozitorijas. Sākotnējie faili Git paliek pilnā apjomā; to izvēle un arhīva laika sasaiste nemainās. Aktuālie dati, klasifikācijas, kartes ģeometrija un saskarne vienmēr atrodas Pages artefaktā.

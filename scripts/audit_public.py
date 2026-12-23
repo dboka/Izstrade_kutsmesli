@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXACT = {
+    "scripts/test_pages_budget.py", "scripts/test_archive_assets.js",
     "scripts/run_publish_hourly.ps1", "scripts/install_publish_hourly.ps1",
     "scripts/import_thermal_feed.py", "scripts/test_thermal_feed.py", "docs/MIGRATION.md",
     "scripts/test_risk_continuity.js",

@@ -48,6 +48,45 @@ DIRECTORIES = (
 FORBIDDEN_SUFFIXES = {".csv", ".parquet", ".sqlite", ".db", ".rdata"}
 
 
+def bound_archive(budget=850_000_000):
+    """Keep immutable history in Git and route older large assets there on demand."""
+    files = [p for p in OUTPUT.rglob('*') if p.is_file()]
+    size = sum(p.stat().st_size for p in files)
+    candidates = []
+    index_path = OUTPUT / 'data/thermal/history/index.json'
+    entries = json.loads(index_path.read_bytes())['entries'].values() if index_path.exists() else []
+    references = {f"data/thermal/history/{entry['path']}/metrics.bin.gz": entry['reference_time_utc'] for entry in entries}
+    for path in files:
+        name = path.relative_to(OUTPUT).as_posix()
+        historical = ((name.startswith('data/thermal/history/') and name.endswith('/metrics.bin.gz')) or
+                      name.startswith(('data/operational/objects/', 'data/forecast_history/versions/',
+                                       'data/ssm/history/')))
+        if historical:
+            priority = 0 if name.startswith('data/thermal/history/') else 1 if name.startswith('data/forecast_history/') else 2 if name.startswith('data/operational/') else 3
+            candidates.append((priority, references.get(name, name), name, path))
+    omitted = []
+    # Path names are stable, and current products never belong to this selection.
+    # Keep headroom for the routing registry as well as future active products.
+    reserve = min(5_000_000, budget // 20)
+    for _, _, name, path in sorted(candidates):
+        if size <= budget - reserve:
+            break
+        size -= path.stat().st_size
+        omitted.append(name)
+        path.unlink()  # OUTPUT only; the original repository asset is retained.
+    if omitted:
+        registry = {'base_url': 'https://raw.githubusercontent.com/dboka/Izstrade_kutsmesli/main/',
+                    'paths': omitted}
+        loader = OUTPUT / 'src/archive-assets.js'
+        loader.write_text('window.KIRI_ARCHIVE_ASSETS = '+json.dumps(registry, separators=(',', ':'))+';\n'+
+                          loader.read_text(encoding='utf-8'), encoding='utf-8')
+    actual = sum(p.stat().st_size for p in OUTPUT.rglob('*') if p.is_file())
+    if actual > budget:
+        raise RuntimeError(f'Active Pages files exceed the publication budget: {actual} bytes')
+    print(f'Pages size {actual / 1e6:.1f} MB; {len(omitted)} historical assets served from the public repository')
+    return omitted
+
+
 def copy_json(relative: str) -> None:
     source = ROOT / relative
     if not source.is_file() or source.is_symlink() or source.suffix != ".json":
@@ -114,7 +153,8 @@ def main() -> None:
             word in relative.as_posix().lower() for word in ("clidata", "tpt15", "htdry", "source")
         ):
             raise RuntimeError(f"Forbidden Pages file: {relative}")
-    size = sum(path.stat().st_size for path in files)
+    bound_archive()
+    size = sum(path.stat().st_size for path in OUTPUT.rglob('*') if path.is_file())
     if size >= 1_000_000_000:
         raise RuntimeError(f"Pages artifact exceeds 1 GB: {size} bytes")
     print(f"Pages artifact: {len(files)} public files")

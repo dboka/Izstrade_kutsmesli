@@ -85,6 +85,8 @@ jobs:
         run: python scripts/operational.py
       - name: Validate risk and archive rules
         run: |
+          python scripts/test_pages_budget.py
+          node scripts/test_archive_assets.js
           python scripts/test_thermal_feed.py
           python scripts/test_operational.py
           python scripts/test_frost_model.py
