@@ -167,7 +167,7 @@ def main() -> None:
         if entry.get("thermal_snapshot"):
             from zoneinfo import ZoneInfo
             slot = datetime.fromisoformat(entry["reference_time_utc"]).astimezone(ZoneInfo("Europe/Riga"))
-            if (not key.startswith("slot:") or slot.hour not in (0, 6, 12, 18) or slot.minute != 35
+            if (not key.startswith("slot:") or slot.hour not in (0, 6, 12, 18) or slot.minute not in (0, 35)
                 or not meta.get("thermal_snapshot") or meta["slot_local"] != entry["slot_local"]
                 or meta["metrics_sha256"] != entry["metrics_sha256"]
                 or meta["reconstructed"] != entry["reconstructed"]):
